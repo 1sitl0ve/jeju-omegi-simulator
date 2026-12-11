@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#07111f">
+  <title>JEJU OMEGI-TTEOK | 콜드체인 시뮬레이터</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #07111f;
+      --glow: #103750;
+      --card: #0e1c2b;
+      --border: #1b3448;
+      --text: #eff8ff;
+      --muted: #9ab0c0;
+      --accent: #40d6e8;
+      --soft: rgba(64, 214, 232, .12);
+      --line: rgba(64, 214, 232, .42);
+      --positive: #39d9a1;
+      --negative: #fb7185;
+    }
+    body.before {
+      --bg: #170b15; --glow: #51152c; --card: #21121e; --border: #492437;
+      --accent: #fb8299; --soft: rgba(251, 130, 153, .13); --line: rgba(251, 130, 153, .42);
+      --muted: #c9aab6;
+    }
+    body.after {
+      --bg: #071421; --glow: #0d4760; --card: #0c1e2c; --border: #1c3c4e;
+      --accent: #40d6e8; --soft: rgba(64, 214, 232, .12); --line: rgba(64, 214, 232, .42);
+      --muted: #9abac9;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; padding: 28px 18px 40px;
+      background: radial-gradient(ellipse at 85% 0, var(--glow), transparent 38rem), var(--bg);
+      color: var(--text); font: 14px/1.55 -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", sans-serif;
+      transition: background .35s ease;
+    }
+    button, input { font: inherit; }
+    button { color: inherit; }
+    .container { max-width: 1080px; margin: auto; }
+    .stage-switcher, .market-grid, .benchmark-grid, .compare-strip, .presets, .layout, .stats {
+      display: grid; gap: 12px;
+    }
+    .stage-switcher { grid-template-columns: 1fr 1fr; padding: 8px; margin-bottom: 20px; border: 1px solid var(--border); border-radius: 17px; background: rgba(0,0,0,.24); }
+    .stage-btn, .preset, .seg-btn {
+      border: 1px solid transparent; cursor: pointer; transition: .2s ease;
+    }
+    .stage-btn { text-align: left; padding: 13px 15px; border-radius: 12px; color: var(--muted); background: transparent; }
+    .stage-btn strong, .stage-btn small { display: block; }
+    .stage-btn strong { font-size: 14px; }
+    .stage-btn small { opacity: .8; font-size: 11px; margin-top: 3px; }
+    .stage-btn.active.before { color: #fff1f2; border-color: #fb8299; background: linear-gradient(130deg,#881337,#4c0519); }
+    .stage-btn.active.after { color: #ecfeff; border-color: #40d6e8; background: linear-gradient(130deg,#075985,#083344); }
+    header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 18px; padding: 4px 2px 18px; border-bottom: 1px solid var(--border); margin-bottom: 16px; }
+    .badge { display: inline-block; color: var(--accent); background: var(--soft); border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; font-size: 10px; font-weight: 800; letter-spacing: .1em; margin-bottom: 6px; }
+    h1 { font-size: clamp(18px, 2.5vw, 23px); line-height: 1.35; letter-spacing: -.025em; margin: 0 0 5px; }
+    .sub { margin: 0; font-size: 12px; color: var(--muted); }
+    .fx-badge { min-width: 150px; padding: 10px 14px; text-align: right; border: 1px solid var(--line); border-radius: 12px; background: rgba(0,0,0,.22); }
+    .fx-badge span, .fx-badge strong { display: block; }
+    .fx-badge span { color: var(--muted); font-size: 10px; }
+    .fx-badge strong { color: var(--accent); font-size: 14px; }
+    .benchmark-grid { grid-template-columns: 1fr 1fr; margin-bottom: 14px; }
+    .benchmark { padding: 12px 14px; background: var(--card); border: 1px solid var(--border); border-radius: 13px; }
+    .benchmark > label { display: block; margin-bottom: 8px; color: var(--muted); font-size: 11px; }
+    .seg-group { display: flex; flex-wrap: wrap; gap: 6px; }
+    .seg-btn { flex: 1; min-width: 145px; padding: 8px; border-radius: 9px; border-color: var(--border); color: var(--muted); background: rgba(0,0,0,.2); font-size: 11px; font-weight: 700; }
+    .seg-btn.active { color: var(--text); border-color: var(--accent); background: var(--soft); }
+    .note { margin: 8px 0 0; font-size: 10.5px; color: var(--muted); }
+    .compare-strip { grid-template-columns: repeat(3, 1fr); margin: 14px 0; }
+    .strip, .preset { padding: 11px 13px; background: var(--card); border: 1px solid var(--border); border-radius: 11px; }
+    .strip span, .preset small { display: block; color: var(--muted); font-size: 10px; }
+    .strip strong { font-size: 14px; }
+    .positive { color: var(--positive) !important; }
+    .negative { color: var(--negative) !important; }
+    .presets { grid-template-columns: repeat(5, 1fr); margin-bottom: 16px; }
+    .preset { text-align: left; cursor: pointer; }
+    .preset:hover, .preset.active { border-color: var(--accent); box-shadow: 0 0 0 2px var(--soft); }
+    .preset strong { display: block; font-size: 12px; margin-bottom: 3px; }
+    .layout { grid-template-columns: 1.04fr .96fr; gap: 16px; }
+    .card { min-width: 0; padding: 19px; border: 1px solid var(--border); border-radius: 15px; background: var(--card); }
+    .card-title { margin-bottom: 15px; color: var(--accent); font-size: 12px; font-weight: 800; letter-spacing: .04em; }
+    .field { margin-bottom: 13px; }
+    .field-top { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 5px; font-size: 11.5px; }
+    .field-top span:last-child { color: var(--accent); font-weight: 700; text-align: right; }
+    input[type=range] { width: 100%; height: 5px; accent-color: var(--accent); cursor: pointer; }
+    .actions { display: flex; gap: 8px; margin-top: 17px; }
+    .action { flex: 1; border-radius: 9px; padding: 9px 7px; cursor: pointer; font-size: 10.5px; font-weight: 700; }
+    .risk { border: 1px solid rgba(251,113,133,.4); color: #fecdd3; background: rgba(244,63,94,.12); }
+    .reset { border: 1px solid var(--border); color: var(--text); background: rgba(255,255,255,.06); }
+    .kpi { padding: 15px; margin-bottom: 12px; border: 1px solid var(--line); border-radius: 13px; background: rgba(0,0,0,.2); }
+    .kpi-label { color: var(--muted); font-size: 11px; }
+    .kpi-value { margin: 3px 0; font-size: clamp(23px, 4vw, 30px); font-weight: 800; letter-spacing: -.03em; overflow-wrap: anywhere; }
+    .kpi-sub { font-size: 10.5px; font-weight: 700; }
+    .stats { grid-template-columns: 1fr 1fr; margin-bottom: 17px; }
+    .stat { padding: 9px 11px; border: 1px solid var(--border); border-radius: 9px; background: rgba(0,0,0,.16); }
+    .stat span, .stat strong { display: block; }
+    .stat span { color: var(--muted); font-size: 10px; }
+    .stat strong { font-size: 12px; }
+    .bar-label { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 6px; color: var(--muted); font-size: 10px; }
+    .bar-bg { display: flex; height: 11px; overflow: hidden; border-radius: 99px; background: rgba(0,0,0,.3); }
+    .bar-bg i { display: block; height: 100%; transition: width .25s ease; }
+    .bar-prod { background: #3b82f6; } .bar-log { background: #f59e0b; }
+    .bar-loss { background: #f43f5e; } .bar-prof { background: #10b981; }
+    .legend { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; color: var(--muted); font-size: 9.5px; }
+    .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 4px; }
+    .source { margin-top: 16px; padding: 13px 15px; border: 1px solid var(--border); border-radius: 11px; background: rgba(0,0,0,.17); color: var(--muted); font-size: 10.5px; }
+    .source strong { color: var(--text); }
+    @media(max-width:800px) { .presets { grid-template-columns: repeat(3,1fr); } .benchmark-grid { grid-template-columns: 1fr; } }
+    @media(max-width:650px) {
+      body { padding: 16px 12px 28px; }
+      .stage-switcher, .layout { grid-template-columns: 1fr; }
+      .stage-btn { padding: 11px; }
+      .compare-strip { gap: 7px; }
+      .strip { padding: 9px; }
+      .strip strong { font-size: 11px; }
+      .presets { grid-template-columns: repeat(2,1fr); }
+      .card { padding: 15px; }
+    }
+    @media(prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; } }
+  </style>
+</head>
+<body class="before">
+  <main class="container">
+    <nav class="stage-switcher" aria-label="콜드체인 도입 단계">
+      <button class="stage-btn active before" id="beforeBtn" type="button"><strong>🔥 STAGE 1 · 콜드체인 도입 전</strong><small>일반 유통 · 노화·변질에 따른 폐기 손실</small></button>
+      <button class="stage-btn" id="afterBtn" type="button"><strong>❄️ STAGE 2 · 콜드체인 도입 후</strong><small>-18°C 냉동 물류 · 폐기 절감과 순이익 방어</small></button>
+    </nav>
+    <header>
+      <div>
+        <div class="badge" id="stageBadge">BEFORE COLDCHAIN · KREI BENCHMARK MODEL</div>
+        <h1 id="heading">🔥 도입 전: 일반 유통 오메기떡 수출 시뮬레이션</h1>
+        <p class="sub">KREI 식품제조업 경영지표와 국가별 환율을 참고해 전·후 손익을 비교합니다.</p>
+      </div>
+      <div class="fx-badge"><span>선택 국가 기준 환율</span><strong id="fxBadge">USD · 1,320.9원</strong></div>
+    </header>
+
+    <section class="benchmark-grid" aria-label="벤치마크">
+      <div class="benchmark">
+        <label>KREI 식료품제조업 규모별 특성 (2016년 기업경영분석 기준)</label>
+        <div class="seg-group">
+          <button class="seg-btn active" id="sizeSme" type="button">중소기업 모델 (부채비율 156.8%)</button>
+          <button class="seg-btn" id="sizeLarge" type="button">대기업 모델 (영업이익률 5.4%)</button>
+        </div><p class="note" id="sizeNote"></p>
+      </div>
+      <div class="benchmark">
+        <label>KREI 세부업종 영업이익률 벤치마크 참고</label>
+        <div class="seg-group">
+          <button class="seg-btn active" id="indGrain" type="button">곡물·조제식품 (영업이익률 4.3%)</button>
+          <button class="seg-btn" id="indOther" type="button">기타식품·HMR (영업이익률 5.9%)</button>
+        </div><p class="note" id="indNote"></p>
+      </div>
+    </section>
+
+    <section class="compare-strip" aria-label="도입 전후 예상 순이익">
+      <div class="strip"><span>도입 전 예상 순이익</span><strong id="stripBefore">0 원</strong></div>
+      <div class="strip"><span>도입 후 예상 순이익</span><strong id="stripAfter">0 원</strong></div>
+      <div class="strip"><span>콜드체인 도입 순이익 개선폭</span><strong id="stripDelta" class="positive">0 원</strong></div>
+    </section>
+
+    <section class="presets" id="presets" aria-label="수출 시장"></section>
+
+    <section class="layout">
+      <div class="card">
+        <div class="card-title" id="controlTitle">도입 전(일반 유통) 변수 컨트롤</div>
+        <div class="field"><div class="field-top"><span>오메기떡 수출 물량</span><span id="qtyVal"></span></div><input id="qty" type="range" min="200" max="5000" step="100"></div>
+        <div class="field"><div class="field-top"><span>박스당 제조 원가</span><span id="costVal"></span></div><input id="unitCost" type="range" min="2000" max="15000" step="200"></div>
+        <div class="field"><div class="field-top"><span id="priceLabel"></span><span id="priceVal"></span></div><input id="priceLocal" type="range"></div>
+        <div class="field"><div class="field-top"><span id="fxLabel"></span><span id="fxVal"></span></div><input id="fx" type="range"></div>
+        <div class="field"><div class="field-top"><span id="logLabel"></span><span id="logVal"></span></div><input id="logistics" type="range" min="500000" max="15000000" step="100000"></div>
+        <div class="field"><div class="field-top"><span id="lossLabel"></span><span id="lossVal"></span></div><input id="lossRate" type="range" min="0" max="70" step=".5"></div>
+        <div class="actions">
+          <button class="action risk" id="shockBtn" type="button">⚠️ 운송 지연·온도 충격 시뮬레이션</button>
+          <button class="action reset" id="resetBtn" type="button">현재 국가 초기화</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title" id="reportTitle">도입 전(일반 유통) 손익 리포트</div>
+        <div class="kpi"><div class="kpi-label" id="kpiLabel">예상 순이익 · 일반 유통</div><div class="kpi-value positive" id="profitText">0 원</div><div class="kpi-sub positive" id="marginText"></div></div>
+        <div class="stats">
+          <div class="stat"><span>정상 판매 가능 물량</span><strong id="sellQtyText"></strong></div>
+          <div class="stat"><span>폐기 물량</span><strong id="wasteQtyText"></strong></div>
+          <div class="stat"><span>실현 총 매출액</span><strong id="revText"></strong></div>
+          <div class="stat"><span>폐기 매출 손실액</span><strong id="lossCostText"></strong></div>
+        </div>
+        <div class="bar-label"><span>잠재 매출 대비 비용·폐기손실·순이익 구조</span><span id="bepText"></span></div>
+        <div class="bar-bg" aria-label="비용 구조">
+          <i class="bar-prod" id="barProd"></i><i class="bar-log" id="barLog"></i><i class="bar-loss" id="barLoss"></i><i class="bar-prof" id="barProf"></i>
+        </div>
+        <div class="legend">
+          <span><i class="dot" style="background:#3b82f6"></i>제조원가</span><span><i class="dot" style="background:#f59e0b"></i>물류·통관</span>
+          <span><i class="dot" style="background:#f43f5e"></i>폐기손실</span><span><i class="dot" style="background:#10b981"></i>순이익</span>
+        </div>
+      </div>
+    </section>
+    <aside class="source"><strong>자료 출처 및 해석 안내:</strong> 업종·규모별 경영지표는 한국농촌경제연구원(KREI) 『경영지표에 의한 식품제조업 경영실태 진단과 시사점』(KREI 현안분석 제45호, 2018.2., 한국은행 2016년 기업경영분석 기준)을 참고했습니다. 2016년 식료품제조업 매출액영업이익률은 4.7%(중소기업 3.9%, 대기업 5.4%), 곡물가공품·전분·조제식품 4.3%, 기타식품 5.9%입니다. 물류비·폐기율 등 시뮬레이션 수치는 비교 학습용 가정치입니다. 환율은 2026년 12월 9일 기준 제공값을 적용했습니다.</aside>
+  </main>
+  <script>
+    const markets = {
+      america:{name:"🇺🇸 아메리카",currency:"USD",symbol:"$",fx:1320.89,fxMin:1100,fxMax:1600,fxStep:.5,price:10.5,pMin:3,pMax:30,pStep:.5,qty:1200,cost:5200,beforeLog:2100000,beforeLoss:32,afterLog:4600000,afterLoss:2.5},
+      europe:{name:"🇪🇺 유럽",currency:"EUR",symbol:"€",fx:1435.82,fxMin:1200,fxMax:1700,fxStep:.5,price:9.8,pMin:3,pMax:30,pStep:.5,qty:1000,cost:5200,beforeLog:2400000,beforeLoss:36,afterLog:5200000,afterLoss:3},
+      sea:{name:"🌏 동남아(SGD)",currency:"SGD",symbol:"S$",fx:1021.03,fxMin:800,fxMax:1300,fxStep:.5,price:11.5,pMin:4,pMax:35,pStep:.5,qty:1400,cost:5200,beforeLog:1400000,beforeLoss:40,afterLog:3200000,afterLoss:3.5},
+      china:{name:"🇨🇳 중국",currency:"CNY",symbol:"¥",fx:197.9,fxMin:150,fxMax:260,fxStep:.1,price:54,pMin:15,pMax:180,pStep:1,qty:2000,cost:5200,beforeLog:1100000,beforeLoss:18,afterLog:2400000,afterLoss:1.5},
+      japan:{name:"🇯🇵 일본",currency:"JPY",symbol:"¥",fx:8.19,fxMin:6.5,fxMax:11.5,fxStep:.01,price:1250,pMin:400,pMax:3500,pStep:50,qty:1600,cost:5200,beforeLog:1000000,beforeLoss:14,afterLog:2200000,afterLoss:1}
+    };
+    const sizeBench={sme:{margin:3.9,note:"중소기업은 성장성(매출액증가율 8.6%)이 높으나 차입금의존도(42.2%)가 높아 폐기 손실 충격에 민감합니다."},large:{margin:5.4,note:"대기업은 영업이익률(5.4%)과 부채비율(70.3%)이 상대적으로 안정적이나 투자 확대 여력이 핵심 과제입니다."}};
+    const indBench={grain:{margin:4.3,note:"곡물가공품·전분·조제식품은 영업이익률 4.3%, 부채비율 114.6% 수준을 나타냅니다."},other:{margin:5.9,note:"기타식품(HMR·건강기능식품·소스 등)은 영업이익률 5.9%, 유형자산증가율 6.5%로 양호한 편입니다."}};
+    const $=id=>document.getElementById(id), won=n=>`${Math.round(n).toLocaleString("ko-KR")} 원`;
+    let marketKey="america", stage="before", size="sme", industry="grain";
+    let stageValues={before:{},after:{}};
+    const fmtPrice=(m,v)=>m.currency==="JPY"?`${Math.round(v).toLocaleString()}엔`:m.currency==="CNY"?`${v.toFixed(1)}위안`:`${m.symbol}${v.toFixed(1)}`;
+    const fmtFx=(m,v)=>`${v.toLocaleString("ko-KR",{minimumFractionDigits:m.currency==="JPY"?2:1,maximumFractionDigits:m.currency==="JPY"?2:1})} 원`;
+    function renderPresets(){
+      $("presets").innerHTML=Object.entries(markets).map(([key,m])=>`<button type="button" class="preset${key===marketKey?" active":""}" data-market="${key}"><strong>${m.name}</strong><small>${m.currency} · 약 ${fmtFx(m,m.fx)}</small></button>`).join("");
+    }
+    function applyMarket(key){
+      marketKey=key; const m=markets[key];
+      $("qty").value=m.qty; $("unitCost").value=m.cost;
+      $("priceLocal").min=m.pMin; $("priceLocal").max=m.pMax; $("priceLocal").step=m.pStep; $("priceLocal").value=m.price;
+      $("fx").min=m.fxMin; $("fx").max=m.fxMax; $("fx").step=m.fxStep; $("fx").value=m.fx;
+      $("priceLabel").textContent=`박스당 현지 판매가 (${m.currency})`; $("fxLabel").textContent=`적용 환율 (원/${m.currency})`;
+      stageValues={before:{logistics:m.beforeLog,lossRate:m.beforeLoss},after:{logistics:m.afterLog,lossRate:m.afterLoss}};
+      renderPresets(); loadStage(); update();
+    }
+    function setStage(next){
+      stageValues[stage]={logistics:+$("logistics").value,lossRate:+$("lossRate").value};
+      stage=next; document.body.className=stage;
+      $("beforeBtn").className=`stage-btn${stage==="before"?" active before":""}`;
+      $("afterBtn").className=`stage-btn${stage==="after"?" active after":""}`;
+      loadStage(); update();
+    }
+    function loadStage(){
+      const before=stage==="before";
+      $("stageBadge").textContent=`${before?"BEFORE":"AFTER"} COLDCHAIN · KREI BENCHMARK MODEL`;
+      $("heading").textContent=before?"🔥 도입 전: 일반 유통 오메기떡 수출 시뮬레이션":"❄️ 도입 후: -18°C 콜드체인 오메기떡 수출 시뮬레이션";
+      $("controlTitle").textContent=before?"도입 전(일반 유통) 변수 컨트롤":"도입 후(-18°C 콜드체인) 변수 컨트롤";
+      $("reportTitle").textContent=before?"도입 전(일반 유통) 손익 리포트":"도입 후(-18°C 콜드체인) 손익 리포트";
+      $("kpiLabel").textContent=before?"예상 순이익 · 일반 유통":"예상 순이익 · -18°C 콜드체인";
+      $("logLabel").textContent=before?"일반 물류·통관비":"냉동 콜드체인 물류·통관비";
+      $("lossLabel").textContent=before?"떡 노화·변질 폐기율":"해동·온도 이탈 폐기율";
+      $("logistics").value=stageValues[stage].logistics; $("lossRate").value=stageValues[stage].lossRate;
+    }
+    function calc(qty,cost,price,logistics,loss){
+      const sellQty=qty*(1-loss/100), wasteQty=qty-sellQty, revenue=sellQty*price;
+      const prodCost=qty*cost, lossMoney=wasteQty*price, profit=revenue-prodCost-logistics;
+      return {sellQty,wasteQty,revenue,prodCost,lossMoney,profit,margin:revenue?profit/revenue*100:0,potentialRev:Math.max(qty*price,1)};
+    }
+    function update(){
+      const m=markets[marketKey], qty=+$("qty").value,cost=+$("unitCost").value;
+      const local=+$("priceLocal").value,fx=+$("fx").value,log=+$("logistics").value,loss=+$("lossRate").value;
+      stageValues[stage]={logistics:log,lossRate:loss}; const unitPrice=local*fx;
+      $("qtyVal").textContent=`${qty.toLocaleString()} 박스`; $("costVal").textContent=won(cost);
+      $("priceVal").textContent=`${fmtPrice(m,local)} (약 ${Math.round(unitPrice).toLocaleString()}원)`;
+      $("fxVal").textContent=fmtFx(m,fx); $("fxBadge").textContent=`${m.currency} · ${fmtFx(m,fx)}`;
+      $("logVal").textContent=won(log); $("lossVal").textContent=`${loss.toFixed(1)}%`;
+      const before=calc(qty,cost,unitPrice,stageValues.before.logistics,stageValues.before.lossRate);
+      const after=calc(qty,cost,unitPrice,stageValues.after.logistics,stageValues.after.lossRate), delta=after.profit-before.profit;
+      $("stripBefore").textContent=`${before.profit>=0?"+":""}${won(before.profit)}`;
+      $("stripAfter").textContent=`${after.profit>=0?"+":""}${won(after.profit)}`;
+      $("stripDelta").textContent=`${delta>=0?"+":""}${won(delta)}`; $("stripDelta").className=delta>=0?"positive":"negative";
+      const r=stage==="before"?before:after, benchmark=(sizeBench[size].margin+indBench[industry].margin)/2;
+      const profit=$("profitText"); profit.textContent=`${r.profit>=0?"+":""}${won(r.profit)}`; profit.className=`kpi-value ${r.profit>=0?"positive":"negative"}`;
+      const diff=r.margin-benchmark;
+      $("marginText").textContent=`이익률 ${r.margin.toFixed(1)}% · KREI 참고선(${benchmark.toFixed(1)}%) 대비 ${diff>=0?"+":""}${diff.toFixed(1)}%p`;
+      $("marginText").className=`kpi-sub ${r.profit>=0?"positive":"negative"}`;
+      $("sellQtyText").textContent=`${Math.round(r.sellQty).toLocaleString()} 박스`; $("wasteQtyText").textContent=`${Math.round(r.wasteQty).toLocaleString()} 박스`;
+      $("revText").textContent=won(r.revenue); $("lossCostText").textContent=`-${won(r.lossMoney)}`;
+      $("bepText").textContent=`KREI 참고 영업이익률: ${benchmark.toFixed(1)}%`;
+      const parts=[r.prodCost,r===before?stageValues.before.logistics:stageValues.after.logistics,r.lossMoney,Math.max(0,r.profit)];
+      const total=parts.reduce((a,b)=>a+b,0)||1, ids=["barProd","barLog","barLoss","barProf"];
+      ids.forEach((id,i)=>$(id).style.width=`${Math.min(100,parts[i]/total*100)}%`);
+    }
+    $("presets").addEventListener("click",e=>{const btn=e.target.closest("[data-market]");if(btn)applyMarket(btn.dataset.market);});
+    $("beforeBtn").addEventListener("click",()=>setStage("before")); $("afterBtn").addEventListener("click",()=>setStage("after"));
+    $("sizeSme").addEventListener("click",()=>{size="sme";$("sizeSme").classList.add("active");$("sizeLarge").classList.remove("active");$("sizeNote").textContent=sizeBench[size].note;update();});
+    $("sizeLarge").addEventListener("click",()=>{size="large";$("sizeLarge").classList.add("active");$("sizeSme").classList.remove("active");$("sizeNote").textContent=sizeBench[size].note;update();});
+    $("indGrain").addEventListener("click",()=>{industry="grain";$("indGrain").classList.add("active");$("indOther").classList.remove("active");$("indNote").textContent=indBench[industry].note;update();});
+    $("indOther").addEventListener("click",()=>{industry="other";$("indOther").classList.add("active");$("indGrain").classList.remove("active");$("indNote").textContent=indBench[industry].note;update();});
+    ["qty","unitCost","priceLocal","fx","logistics","lossRate"].forEach(id=>$(id).addEventListener("input",update));
+    $("shockBtn").addEventListener("click",()=>{$("lossRate").value=Math.min(70,+$("lossRate").value+(stage==="before"?18:3));$("logistics").value=Math.min(15000000,+$("logistics").value+(stage==="before"?500000:800000));update();});
+    $("resetBtn").addEventListener("click",()=>applyMarket(marketKey));
+    $("sizeNote").textContent=sizeBench[size].note; $("indNote").textContent=indBench[industry].note;
+    renderPresets(); applyMarket("america");
+  </script>
+</body>
+</html>
